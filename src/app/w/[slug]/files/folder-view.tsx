@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FilePlus2, FolderOpen } from "lucide-react";
 
+import { FolderGrid } from "@/components/files/folder-grid";
 import { FilesBreadcrumbs } from "@/components/files/breadcrumbs";
 import { fileKind, formatBytes, ItemIcon } from "@/components/files/file-meta";
 import { FileThumbnail } from "@/components/files/file-thumbnail";
@@ -99,17 +100,6 @@ export async function FolderView({ slug, ctx, folderId }: { slug: string; ctx: T
   const projects = folderId ? [] : await listProjectOptions(ctx);
 
   const rows: Row[] = [
-    ...folders.map<Row>((f) => ({
-      key: `folder-${f.id}`,
-      item: { kind: "folder", id: f.id, name: f.name, locationId: f.parentId, internal: f.internal },
-      internal: f.internal,
-      href: folderHref(slug, f.id),
-      icon: <ItemIcon kind="folder" />,
-      meta: f.itemCount === 0 ? "Klasör · boş" : `Klasör · ${f.itemCount} öğe`,
-      person: f.createdBy,
-      date: f.updatedAt,
-      ownerId: f.createdById,
-    })),
     ...documents.map<Row>((d) => ({
       key: `doc-${d.id}`,
       item: { kind: "document", id: d.id, name: d.title, locationId: d.folderId, internal: d.internal },
@@ -179,7 +169,23 @@ export async function FolderView({ slug, ctx, folderId }: { slug: string; ctx: T
         <FilesBreadcrumbs slug={slug} crumbs={breadcrumbs} />
 
         <FileDropZone>
-          {rows.length === 0 ? (
+          {folders.length > 0 ? (
+            <FolderGrid
+              slug={slug}
+              tree={tree}
+              canSetInternal={!isGuest(ctx.role)}
+              folders={folders.map((f) => ({
+                id: f.id,
+                name: f.name,
+                itemCount: f.itemCount,
+                internal: f.internal,
+                parentId: f.parentId,
+                href: folderHref(slug, f.id),
+                canModify: canModify(ctx, f.createdById),
+              }))}
+            />
+          ) : null}
+          {rows.length === 0 && folders.length > 0 ? null : rows.length === 0 ? (
             <EmptyState
               icon={FolderOpen}
               title={folder ? "Bu klasör boş" : "Henüz dosya yok"}
